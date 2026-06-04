@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Agenda · Temporizador Regresivo + Extra</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #071526;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+
+        .notebook {
+            max-width: 1300px;
+            width: 100%;
+            background: #0a2540;
+            border-radius: 28px;
+            box-shadow: 0 25px 40px -12px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(255,255,255,0.05);
+            overflow: hidden;
+            border: 1px solid #2c5a7a;
+            transition: border-color 0.3s;
+        }
+        .notebook.rank-gold { border-color: #f5a623; box-shadow: 0 0 0 2px #f5a62340; }
+        .notebook.rank-platinum { border-color: #7ec8ff; box-shadow: 0 0 0 3px #7ec8ff80; }
+
+        .notebook-header {
+            background: #0d2f48;
+            padding: 0.8rem 1.8rem;
+            border-bottom: 2px solid #f5a623;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+        }
+        .notebook-header h1 {
+            font-size: 1.6rem;
+            font-weight: 500;
+            letter-spacing: -0.3px;
+            color: #eef5ff;
+            font-family: 'Courier New', 'SF Mono', monospace;
+        }
+        .total-hours-badge {
+            background: #1e4970;
+            padding: 0.25rem 1rem;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #ffcd94;
+            font-family: monospace;
+            border: 1px solid #f5a62360;
+        }
+
+        .info-panel {
+            background: #0a2a42;
+            padding: 0.6rem 1.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            border-bottom: 1px solid #2a4c6e;
+            font-size: 0.9rem;
+        }
+        .datetime {
+            display: flex;
+            gap: 1rem;
+            font-family: monospace;
+            color: #c3e2ff;
+        }
+        .weather {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: #1a405e;
+            padding: 0.2rem 1rem;
+            border-radius: 40px;
+            color: #ffcd94;
+        }
+
+        /* Scroll azul */
+        .tasks-list::-webkit-scrollbar { width: 8px; }
+        .tasks-list::-webkit-scrollbar-track { background: #0a2a42; border-radius: 10px; }
+        .tasks-list::-webkit-scrollbar-thumb { background: #f5a623; border-radius: 10px; }
+        .tasks-list {
+            padding: 0.2rem 0;
+            background: #0a2a42;
+            max-height: 55vh;
+            overflow-y: auto;
+        }
+
+        .task-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.65rem 1.2rem;
+            border-bottom: 1px solid #1f4a6e;
+            background: #0e2f48;
+            transition: background 0.1s ease;
+        }
+        .task-row:hover { background: #123e5c; }
+
+        .task-check {
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            accent-color: #f5a623;
+            cursor: pointer;
+            margin-top: 0.3rem;
+        }
+
+        .task-desc {
+            flex: 1;
+            min-width: 180px;
+        }
+        .task-desc textarea {
+            width: 100%;
+            background: transparent;
+            border: none;
+            padding: 0.3rem 0;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            color: #eaf4ff;
+            resize: vertical;
+            overflow-y: auto;
+            line-height: 1.4;
+            outline: none;
+            border-bottom: 1px dashed #3b6e96;
+        }
+        .task-desc textarea:focus { border-bottom-color: #f5a623; }
+        .completed-row .task-desc textarea {
+            text-decoration: line-through;
+            color: #8aadcc;
+        }
+
+        .timer-single {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #1a405e;
+            border-radius: 40px;
+            padding: 0.2rem 0.5rem;
+        }
+        .target-input {
+            width: 95px;
+            background: #0f3450;
+            border: 1px solid #3a6e94;
+            border-radius: 30px;
+            padding: 0.3rem 0.5rem;
+            font-family: monospace;
+            font-size: 0.8rem;
+            text-align: center;
+            color: #e0f0ff;
+            font-weight: 500;
+        }
+        .target-input:focus { border-color: #f5a623; outline: none; }
+        .timer-display {
+            font-family: monospace;
+            font-size: 0.9rem;
+            font-weight: 600;
+            background: #123e60;
+            padding: 0.2rem 0.7rem;
+            border-radius: 30px;
+            min-width: 100px;
+            text-align: center;
+            color: #c2e2ff;
+        }
+        .timer-display.normal { background: #1a5a7a; color: #d4ffd4; }
+        .timer-display.yellow { background: #f5a62330; color: #ffdd99; }
+        .timer-display.red { background: #c0392b40; color: #ffb7aa; }
+
+        .timer-btn {
+            background: none;
+            border: none;
+            font-size: 1.1rem;
+            cursor: pointer;
+            padding: 0.2rem 0.5rem;
+            border-radius: 30px;
+            transition: 0.1s;
+        }
+        .btn-play { color: #7ec8ff; background: #1a4a6e; }
+        .btn-pause { color: #f5a623; background: #2e4a66; }
+        .btn-reset { color: #b0d4ff; background: #1a3e58; }
+        .timer-btn:hover { transform: scale(0.96); }
+
+        .undo-btn {
+            background: #1e4462;
+            border: 1px solid #f5a62380;
+            border-radius: 30px;
+            padding: 0.2rem 0.8rem;
+            font-size: 0.7rem;
+            cursor: pointer;
+            color: #ffcd94;
+        }
+        .completed-row { background: #0a2940; opacity: 0.92; }
+        .completed-stats {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 0.7rem;
+            color: #aac9e5;
+            font-family: monospace;
+        }
+
+        /* Títulos de sección (exactamente como te gustaban) */
+        .section-title {
+            padding: 0.6rem 1.8rem;
+            background: #0f3450;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #f5a623;
+            border-bottom: 1px solid #2a5a7a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        .section-title span:first-child {
+            color: #b9dcff;
+        }
+        .section-title .title-actions {
+            display: flex;
+            gap: 0.8rem;
+            align-items: center;
+        }
+        .delete-all-btn {
+            background: #1e4462;
+            border: none;
+            border-radius: 30px;
+            padding: 0.2rem 0.7rem;
+            font-size: 0.7rem;
+            font-weight: normal;
+            color: #ffcd94;
+            cursor: pointer;
+            font-family: monospace;
+            transition: 0.1s;
+        }
+        .delete-all-btn:hover {
+            background: #c0392b;
+            color: white;
+        }
+
+        /* RPG Panel */
+        .rpg-panel {
+            background: #0b2c44;
+            padding: 0.8rem 1.8rem;
+            border-top: 1px solid #2a5a7a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .level-box {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: #1a405e;
+            padding: 0.3rem 1.2rem;
+            border-radius: 60px;
+        }
+        .level-number {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #f5a623;
+            font-family: monospace;
+        }
+        .xp-bar-container {
+            flex: 2;
+            min-width: 180px;
+            background: #0f3450;
+            border-radius: 20px;
+            height: 12px;
+            overflow: hidden;
+        }
+        .xp-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #f5a623, #ffcd94);
+            border-radius: 20px;
+            transition: width 0.3s ease;
+        }
+        .sparks-display {
+            font-family: monospace;
+            background: #0f3450;
+            padding: 0.2rem 1rem;
+            border-radius: 30px;
+            color: #ffcd94;
+        }
+        .toast-notification {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #f5a623;
+            color: #0a2540;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            z-index: 1000;
+            animation: fadeOut 2s forwards;
+            pointer-events: none;
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; transform: translateX(-50%) translateY(0);}
+            100% { opacity: 0; transform: translateX(-50%) translateY(-20px); visibility: hidden; }
+        }
+        .hint {
+            padding: 0.5rem 1.8rem;
+            font-size: 0.7rem;
+            color: #7facd0;
+            background: #0b2c44;
+            border-top: 1px solid #2a5a7a;
+            text-align: right;
+        }
+        @media (max-width: 780px) {
+            .task-row { flex-wrap: wrap; }
+            .timer-single { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+<div class="notebook" id="notebook">
+    <div class="notebook-header">
+        <h1>📘 Agenda · Temporizador</h1>
+        <span class="total-hours-badge" id="total-completed-hours">total completadas: 0h 0m</span>
+    </div>
+
+    <div class="info-panel">
+        <div class="datetime">
+            <span id="current-time">--:--:--</span>
+            <span id="current-date">--/--/----</span>
+        </div>
+        <div class="weather" id="weather-widget">
+            <span id="weather-icon">☁️</span>
+            <span id="weather-temp">--°C</span>
+            <span id="weather-desc">cargando...</span>
+        </div>
+    </div>
+
+    <div class="sections">
+        <div class="section">
+            <div class="section-title">
+                <span>✦ activas</span>
+                <div class="title-actions">
+                    <span id="active-count" style="font-weight:normal;"></span>
+                    <button id="delete-all-active" class="delete-all-btn" title="Borrar todas las tareas activas">🗑️ Borrar todas</button>
+                </div>
+            </div>
+            <div id="active-list" class="tasks-list"></div>
+        </div>
+        <div class="section">
+            <div class="section-title">
+                <span>✓ completadas</span>
+                <div class="title-actions">
+                    <span id="completed-count" style="font-weight:normal;"></span>
+                    <button id="delete-all-completed" class="delete-all-btn" title="Borrar todas las tareas completadas (resta horas y chispas)">🗑️ Borrar todas</button>
+                </div>
+            </div>
+            <div id="completed-list" class="tasks-list"></div>
+        </div>
+    </div>
+
+    <div class="rpg-panel">
+        <div class="level-box">
+            <span>⚡</span>
+            <span class="level-number" id="current-level">1</span>
+            <span style="font-size:0.7rem;">NIVEL</span>
+        </div>
+        <div class="xp-bar-container">
+            <div class="xp-bar" id="xp-bar"></div>
+        </div>
+        <div class="sparks-display" id="spark-count">✨ 0 chispas</div>
+    </div>
+    <div class="hint">
+        ⏎ Enter en tarea → nueva · Shift+Enter salto · En campo azul: escribe segundos (ej: 3000) o HH:MM:SS → Enter · Play: cuenta regresiva → al llegar a 0 sigue sumando extra · Al tachar: suma tiempo total (objetivo + extra) y +5⚡
+    </div>
+</div>
+
+<script>
+    // ======================== SISTEMA RPG ========================
+    let totalChispas = 0;
+    const MAX_NIVEL = 100;
+    function getExpRequerida(nivel) { return (nivel - 1) * 25; }
+    function getNivelDesdeChispas(chispas) {
+        for (let lvl = MAX_NIVEL; lvl >= 1; lvl--) {
+            if (chispas >= getExpRequerida(lvl)) return lvl;
+        }
+        return 1;
+    }
+    function actualizarInterfazNivel() {
+        const nivel = getNivelDesdeChispas(totalChispas);
+        document.getElementById('current-level').innerText = nivel;
+        const expActual = totalChispas - getExpRequerida(nivel);
+        const expNecesaria = getExpRequerida(nivel+1) - getExpRequerida(nivel);
+        const porcentaje = nivel >= MAX_NIVEL ? 100 : (expActual / expNecesaria) * 100;
+        document.getElementById('xp-bar').style.width = Math.min(100, porcentaje) + '%';
+        document.getElementById('spark-count').innerText = `✨ ${totalChispas} chispas`;
+        const notebook = document.getElementById('notebook');
+        notebook.classList.remove('rank-gold', 'rank-platinum');
+        if (nivel >= 75) notebook.classList.add('rank-platinum');
+        else if (nivel >= 40) notebook.classList.add('rank-gold');
+    }
+    function agregarChispas(cantidad) {
+        totalChispas = Math.max(0, totalChispas + cantidad);
+        actualizarInterfazNivel();
+        const msg = cantidad > 0 ? `✨ +${cantidad} chispas ✨` : `⚡ -${-cantidad} chispas ⚡`;
+        mostrarToast(msg);
+        const nivelAntes = getNivelDesdeChispas(totalChispas - cantidad);
+        const nivelAhora = getNivelDesdeChispas(totalChispas);
+        if (nivelAhora > nivelAntes) mostrarToast(`🎉 ¡SUBIDA DE NIVEL! Nivel ${nivelAhora} 🎉`, true);
+    }
+    function mostrarToast(texto, esNivel=false) {
+        const toast = document.createElement('div');
+        toast.className = 'toast-notification';
+        toast.innerText = texto;
+        if (esNivel) toast.style.background = '#f5a623';
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2000);
+    }
+
+    // ======================== UTILIDADES ========================
+    function formatTime(seconds) {
+        if (isNaN(seconds)) seconds = 0;
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        const s = seconds % 60;
+        return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+    }
+    function parseInputToSeconds(input) {
+        input = input.trim();
+        if (!input) return 1800;
+        if (/^\d+$/.test(input)) return parseInt(input, 10);
+        const parts = input.split(':');
+        if (parts.length === 3) {
+            let h = parseInt(parts[0]) || 0;
+            let m = parseInt(parts[1]) || 0;
+            let s = parseInt(parts[2]) || 0;
+            return h*3600 + m*60 + s;
+        }
+        return 1800;
+    }
+
+    let totalCompletedSeconds = 0;
+    const activeContainer = document.getElementById('active-list');
+    const completedContainer = document.getElementById('completed-list');
+    const totalSpan = document.getElementById('total-completed-hours');
+    const activeCountSpan = document.getElementById('active-count');
+    const completedCountSpan = document.getElementById('completed-count');
+
+    function updateTotalsUI() {
+        const hrs = Math.floor(totalCompletedSeconds / 3600);
+        const mins = Math.floor((totalCompletedSeconds % 3600) / 60);
+        totalSpan.innerText = `total completadas: ${hrs}h ${mins}m`;
+        completedCountSpan.innerText = `${completedContainer.children.length} tareas`;
+        activeCountSpan.innerText = `${activeContainer.children.length} tareas`;
+        if (activeContainer.children.length === 0) addNewEmptyTask();
+    }
+    function addToCompletedTotal(secs) { totalCompletedSeconds += secs; updateTotalsUI(); }
+    function subtractFromCompletedTotal(secs) { totalCompletedSeconds = Math.max(0, totalCompletedSeconds - secs); updateTotalsUI(); }
+
+    // ======================== TEMPORIZADOR ÚNICO ========================
+    class TimerController {
+        constructor(taskElement, targetSeconds) {
+            this.task = taskElement;
+            this.targetSeconds = targetSeconds;
+            this.elapsedSeconds = 0;
+            this.isRunning = false;
+            this.interval = null;
+            this.updateDisplay();
+        }
+        getCurrentDisplay() {
+            if (this.elapsedSeconds <= this.targetSeconds) {
+                let remaining = this.targetSeconds - this.elapsedSeconds;
+                return { text: formatTime(remaining), type: 'normal' };
+            } else {
+                let extra = this.elapsedSeconds - this.targetSeconds;
+                let type = 'yellow';
+                if (extra > this.targetSeconds) type = 'red';
+                return { text: `+${formatTime(extra)}`, type: type };
+            }
+        }
+        updateDisplay() {
+            const displaySpan = this.task.querySelector('.timer-display');
+            if (!displaySpan) return;
+            const { text, type } = this.getCurrentDisplay();
+            displaySpan.innerText = text;
+            displaySpan.classList.remove('normal', 'yellow', 'red');
+            displaySpan.classList.add(type);
+        }
+        start() {
+            if (this.isRunning) return;
+            this.isRunning = true;
+            this.interval = setInterval(() => {
+                if (!this.isRunning) return;
+                this.elapsedSeconds++;
+                this.updateDisplay();
+            }, 1000);
+            const btn = this.task.querySelector('.btn-play-pause');
+            if (btn) { btn.textContent = '⏸'; btn.classList.remove('btn-play'); btn.classList.add('btn-pause'); }
+        }
+        pause() {
+            if (!this.isRunning) return;
+            this.isRunning = false;
+            if (this.interval) clearInterval(this.interval);
+            this.interval = null;
+            const btn = this.task.querySelector('.btn-play-pause');
+            if (btn) { btn.textContent = '▶'; btn.classList.remove('btn-pause'); btn.classList.add('btn-play'); }
+        }
+        reset() {
+            this.pause();
+            this.elapsedSeconds = 0;
+            this.updateDisplay();
+        }
+        setTarget(newTargetSec) {
+            this.targetSeconds = newTargetSec;
+            this.reset();
+        }
+        getTotalElapsed() { return this.elapsedSeconds; }
+        stopAndClean() {
+            this.pause();
+            if (this.interval) clearInterval(this.interval);
+        }
+    }
+
+    // ======================== CREAR TAREAS ========================
+    function createActiveRow(descText = "", targetSec = 1800, elapsedSec = 0) {
+        const row = document.createElement('div');
+        row.className = 'task-row';
+        
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.className = 'task-check';
+        
+        const descDiv = document.createElement('div');
+        descDiv.className = 'task-desc';
+        const textarea = document.createElement('textarea');
+        textarea.rows = 1;
+        textarea.value = descText;
+        textarea.placeholder = "Escribe... (Enter nueva, Shift+Enter salto)";
+        textarea.style.overflowY = 'auto';
+        const adjustHeight = () => {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(300, textarea.scrollHeight) + 'px';
+        };
+        textarea.addEventListener('input', adjustHeight);
+        descDiv.appendChild(textarea);
+        
+        const timerDiv = document.createElement('div');
+        timerDiv.className = 'timer-single';
+        const targetInput = document.createElement('input');
+        targetInput.type = 'text';
+        targetInput.value = formatTime(targetSec);
+        targetInput.className = 'target-input';
+        const displaySpan = document.createElement('span');
+        displaySpan.className = 'timer-display normal';
+        const playPauseBtn = document.createElement('button');
+        playPauseBtn.textContent = '▶';
+        playPauseBtn.className = 'timer-btn btn-play btn-play-pause';
+        const resetBtn = document.createElement('button');
+        resetBtn.textContent = '⟳';
+        resetBtn.className = 'timer-btn btn-reset';
+        
+        timerDiv.appendChild(targetInput);
+        timerDiv.appendChild(displaySpan);
+        timerDiv.appendChild(playPauseBtn);
+        timerDiv.appendChild(resetBtn);
+        
+        row.appendChild(chk);
+        row.appendChild(descDiv);
+        row.appendChild(timerDiv);
+        
+        const controller = new TimerController(row, targetSec);
+        if (elapsedSec > 0) controller.elapsedSeconds = elapsedSec;
+        controller.updateDisplay();
+        row._timer = controller;
+        
+        targetInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                let newSec = parseInputToSeconds(targetInput.value);
+                if (isNaN(newSec)) newSec = 1800;
+                targetInput.value = formatTime(newSec);
+                controller.setTarget(newSec);
+            }
+        });
+        targetInput.addEventListener('blur', () => {
+            let newSec = parseInputToSeconds(targetInput.value);
+            if (isNaN(newSec)) newSec = 1800;
+            targetInput.value = formatTime(newSec);
+            controller.setTarget(newSec);
+        });
+        
+        playPauseBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (controller.isRunning) controller.pause();
+            else controller.start();
+        });
+        resetBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            controller.reset();
+        });
+        
+        chk.addEventListener('change', () => {
+            if (chk.checked) moveActiveToCompleted(row);
+        });
+        
+        textarea.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                addNewEmptyTask();
+                setTimeout(() => {
+                    const last = activeContainer.lastChild;
+                    if (last) last.querySelector('textarea')?.focus();
+                }, 10);
+            }
+        });
+        
+        setTimeout(adjustHeight, 0);
+        return row;
+    }
+    
+    function moveActiveToCompleted(activeRow) {
+        const timer = activeRow._timer;
+        if (timer) {
+            timer.stopAndClean();
+            const elapsedTotal = timer.getTotalElapsed();
+            addToCompletedTotal(elapsedTotal);
+            agregarChispas(5);
+        }
+        const textarea = activeRow.querySelector('textarea');
+        const desc = textarea.value;
+        const targetInput = activeRow.querySelector('.target-input');
+        const targetStr = targetInput.value;
+        const elapsed = timer ? timer.getTotalElapsed() : 0;
+        
+        activeRow.remove();
+        createCompletedRow(desc, targetStr, elapsed);
+        updateTotalsUI();
+    }
+    
+    function createCompletedRow(desc, targetStr, elapsedTotal) {
+        const row = document.createElement('div');
+        row.className = 'task-row completed-row';
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.className = 'task-check';
+        chk.checked = true;
+        const descDiv = document.createElement('div');
+        descDiv.className = 'task-desc';
+        const textarea = document.createElement('textarea');
+        textarea.value = desc;
+        textarea.readOnly = true;
+        textarea.style.textDecoration = 'line-through';
+        textarea.style.opacity = '0.8';
+        textarea.rows = 1;
+        descDiv.appendChild(textarea);
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'completed-stats';
+        const estimBadge = document.createElement('span');
+        estimBadge.textContent = `⏱️ objetivo: ${targetStr}`;
+        const timeBadge = document.createElement('span');
+        timeBadge.textContent = `⌛ total: ${formatTime(elapsedTotal)}`;
+        const undoBtn = document.createElement('button');
+        undoBtn.textContent = '↺ devolver';
+        undoBtn.className = 'undo-btn';
+        infoDiv.appendChild(estimBadge);
+        infoDiv.appendChild(timeBadge);
+        infoDiv.appendChild(undoBtn);
+        row.appendChild(chk);
+        row.appendChild(descDiv);
+        row.appendChild(infoDiv);
+        
+        const revertTask = () => {
+            subtractFromCompletedTotal(elapsedTotal);
+            agregarChispas(-5);
+            row.remove();
+            const targetSec = parseInputToSeconds(targetStr);
+            const newActive = createActiveRow(desc, targetSec, elapsedTotal);
+            activeContainer.appendChild(newActive);
+            updateTotalsUI();
+        };
+        chk.addEventListener('change', (e) => { if (!chk.checked) revertTask(); });
+        undoBtn.addEventListener('click', () => { if (chk.checked) { chk.checked = false; revertTask(); } });
+        completedContainer.appendChild(row);
+        updateTotalsUI();
+    }
+    
+    function addNewEmptyTask() {
+        const newTask = createActiveRow("", 1800, 0);
+        activeContainer.appendChild(newTask);
+        updateTotalsUI();
+        newTask.querySelector('textarea')?.focus();
+    }
+    
+    // ======================== BORRAR TODAS LAS TAREAS ========================
+    function deleteAllActive() {
+        if (activeContainer.children.length === 0) return;
+        if (confirm(`¿Borrar TODAS las ${activeContainer.children.length} tareas activas? Esta acción no se puede deshacer.`)) {
+            // Detener todos los timers y limpiar
+            for (let task of activeContainer.children) {
+                if (task._timer) task._timer.stopAndClean();
+            }
+            activeContainer.innerHTML = '';
+            updateTotalsUI(); // Esto automáticamente creará una tarea vacía
+        }
+    }
+    
+    function deleteAllCompleted() {
+        if (completedContainer.children.length === 0) return;
+        if (confirm(`¿Borrar TODAS las ${completedContainer.children.length} tareas completadas? Se restarán sus horas y las chispas ganadas.`)) {
+            let totalSecsToSubtract = 0;
+            let totalSpentToSubtract = 0;
+            for (let task of completedContainer.children) {
+                // Extraer el tiempo total de la tarea completada
+                const timeBadge = task.querySelector('.completed-stats span:last-child');
+                if (timeBadge) {
+                    const match = timeBadge.textContent.match(/⌛ total: (\d{2}:\d{2}:\d{2})/);
+                    if (match) {
+                        const parts = match[1].split(':');
+                        const secs = parseInt(parts[0])*3600 + parseInt(parts[1])*60 + parseInt(parts[2]);
+                        totalSecsToSubtract += secs;
+                    }
+                }
+                // Cada tarea completada dio 5 chispas
+                totalSpentToSubtract += 5;
+            }
+            if (totalSecsToSubtract > 0) {
+                totalCompletedSeconds = Math.max(0, totalCompletedSeconds - totalSecsToSubtract);
+            }
+            if (totalSpentToSubtract > 0) {
+                agregarChispas(-totalSpentToSubtract);
+            } else {
+                actualizarInterfazNivel();
+            }
+            completedContainer.innerHTML = '';
+            updateTotalsUI();
+            mostrarToast(`🗑️ Se eliminaron ${completedContainer.children.length} tareas completadas`);
+        }
+    }
+    
+    // ======================== RELOJ Y CLIMA ========================
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('current-time').innerText = now.toLocaleTimeString('es-ES', { hour12: false });
+        const dateStr = now.toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        document.getElementById('current-date').innerText = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+    
+    async function fetchWeather() {
+        try {
+            const res = await fetch('https://wttr.in/?format=j1');
+            const data = await res.json();
+            const current = data.current_condition[0];
+            const temp = current.temp_C;
+            const desc = current.weatherDesc[0].value;
+            let icon = '☁️';
+            const lower = desc.toLowerCase();
+            if (lower.includes('soleado') || lower.includes('sunny')) icon = '☀️';
+            else if (lower.includes('nublado')) icon = '☁️';
+            else if (lower.includes('lluvia')) icon = '🌧️';
+            else if (lower.includes('tormenta')) icon = '⛈️';
+            else if (lower.includes('nieve')) icon = '❄️';
+            document.getElementById('weather-icon').innerHTML = icon;
+            document.getElementById('weather-temp').innerHTML = `${temp}°C`;
+            document.getElementById('weather-desc').innerHTML = desc.substring(0, 20);
+        } catch(e) { console.warn(e); }
+    }
+    fetchWeather();
+    setInterval(fetchWeather, 600000);
+    
+    // Inicializar
+    function initDemo() {
+        activeContainer.innerHTML = '';
+        const t1 = createActiveRow("Escribe 3000 en el campo azul y Enter", 1800, 0);
+        const t2 = createActiveRow("Prueba el temporizador regresivo", 1800, 0);
+        activeContainer.appendChild(t1);
+        activeContainer.appendChild(t2);
+        updateTotalsUI();
+    }
+    initDemo();
+    actualizarInterfazNivel();
+    
+    // Asignar eventos a botones de borrar
+    document.getElementById('delete-all-active').addEventListener('click', deleteAllActive);
+    document.getElementById('delete-all-completed').addEventListener('click', deleteAllCompleted);
+    
+    const observer = new MutationObserver(() => updateTotalsUI());
+    observer.observe(activeContainer, { childList: true, subtree: false });
+    observer.observe(completedContainer, { childList: true, subtree: false });
+</script>
+</body>
+</html>
